@@ -1,0 +1,59 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="Material_jade"]
+shading_mode = 0
+albedo_color = Color(0.12, 0.69, 0.67, 1)
+emission_enabled = true
+emission = Color(0.10, 0.83, 0.72, 1)
+emission_energy_multiplier = 0.55
+
+[sub_resource type="StandardMaterial3D" id="Material_gold"]
+shading_mode = 0
+albedo_color = Color(1, 0.78, 0.35, 1)
+emission_enabled = true
+emission = Color(1, 0.51, 0.12, 1)
+emission_energy_multiplier = 0.36
+
+[sub_resource type="CylinderMesh" id="Mesh_seal"]
+top_radius = 0.28
+bottom_radius = 0.22
+height = 0.074
+radial_segments = 8
+rings = 1
+
+[sub_resource type="TorusMesh" id="Mesh_rim"]
+inner_radius = 0.27
+outer_radius = 0.35
+rings = 16
+ring_segments = 6
+
+[sub_resource type="BoxMesh" id="Mesh_rune"]
+size = Vector3(0.26, 0.042, 0.092)
+
+[node name="DokkaebiShockwave" type="Node3D"]
+
+[node name="Seal" type="MeshInstance3D" parent="."]
+scale = Vector3(0.85, 1, 1.44)
+material_override = SubResource("Material_jade")
+cast_shadow = 0
+mesh = SubResource("Mesh_seal")
+
+[node name="Rim" type="MeshInstance3D" parent="."]
+scale = Vector3(0.85, 0.45, 1.44)
+material_override = SubResource("Material_gold")
+cast_shadow = 0
+mesh = SubResource("Mesh_rim")
+
+[node name="RuneArmA" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.043, 0)
+rotation = Vector3(0, 0.785398, 0)
+material_override = SubResource("Material_gold")
+cast_shadow = 0
+mesh = SubResource("Mesh_rune")
+
+[node name="RuneArmB" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.043, 0)
+rotation = Vector3(0, -0.785398, 0)
+material_override = SubResource("Material_gold")
+cast_shadow = 0
+mesh = SubResource("Mesh_rune")

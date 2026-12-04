@@ -1,0 +1,25 @@
+# Godot import cache, editor state, and local diagnostics
+/.godot/
+/export_templates/
+/feature_profiles/
+/script_templates/
+/text_editor_themes/
+/build/
+/dist/
+/exports/
+/export_credentials.cfg
+.mono/
+
+# Local agent and editor settings
+/.agents/
+/.codex/
+/.vscode/
+/.idea/
+
+# Blender backups and temporary files
+*.blend[0-9]*
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+Desktop.ini
