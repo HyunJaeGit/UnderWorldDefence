@@ -30,6 +30,7 @@ func _ready() -> void:
 	battle.alert_requested.connect(hud.push_alert)
 	battle.tower_created.connect(controls.on_tower_created)
 	battle.tower_created.connect(hud.on_tower_created_for_tutorial)
+	battle.upgrade_purchased.connect(hud.on_upgrade_purchased_for_tutorial)
 	battle.tower_created.connect(show_tower_constructed)
 	battle.legend_created.connect(show_legend_created)
 	battle.construction_queued.connect(controls.on_construction_queued)

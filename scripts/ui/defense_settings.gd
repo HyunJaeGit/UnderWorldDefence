@@ -17,8 +17,8 @@ var hud: DefenseHud
 var settings_panel: PanelContainer
 var settings_config := ConfigFile.new()
 var fullscreen_check: CheckButton
-var music_enabled := false
-var music_player: AudioStreamPlayer
+var music_enabled: bool:
+	get: return DefenseMusic.enabled
 var camera_pan_slider: HSlider
 var camera_pan_readout: Label
 var control_keys: Array[int] = DEFAULT_CONTROL_KEYS.duplicate()
@@ -55,30 +55,18 @@ func prepare_audio_bus(bus_name: StringName, key: String, default_value: float) 
 
 
 func apply_volume(bus_name: StringName, value: float) -> void:
+	if bus_name == MUSIC_BUS:
+		DefenseMusic.apply_volume()
+		return
 	var index := AudioServer.get_bus_index(bus_name)
-	AudioServer.set_bus_mute(index, value <= 0.0 or (bus_name == MUSIC_BUS and not music_enabled))
+	AudioServer.set_bus_mute(index, value <= 0.0)
 	var gain := maxf(0.001, value / 100.0) * AUDIO_OUTPUT_GAIN
 	AudioServer.set_bus_volume_db(index, linear_to_db(gain))
 
 
 func toggle_music() -> void:
-	music_enabled = not music_enabled
-	apply_volume(MUSIC_BUS, float(settings_config.get_value("audio", "music")))
-	if music_enabled and music_player == null:
-		start_music()
-	elif music_player != null:
-		music_player.stream_paused = not music_enabled
+	DefenseMusic.toggle_music()
 	hud.refresh_music_button()
-
-
-func start_music() -> void:
-	music_player = AudioStreamPlayer.new()
-	var music := MUSIC_STREAM.duplicate() as AudioStreamMP3
-	music.loop = true
-	music_player.stream = music
-	music_player.bus = MUSIC_BUS
-	add_child(music_player)
-	music_player.play()
 
 
 func build_settings(layer: CanvasLayer) -> void:
@@ -290,10 +278,10 @@ func add_volume_control(parent: Container, caption: String, bus_name: StringName
 
 
 func change_volume(value: float, bus_name: StringName, key: String, amount: Label) -> void:
-	apply_volume(bus_name, value)
-	amount.text = "%d%%" % roundi(value)
 	settings_config.set_value("audio", key, value)
 	settings_config.save(SETTINGS_FILE)
+	apply_volume(bus_name, value)
+	amount.text = "%d%%" % roundi(value)
 
 
 func apply_display_mode(enabled: bool) -> void:

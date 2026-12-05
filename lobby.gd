@@ -13,6 +13,8 @@ var fullscreen_key := KEY_F11
 var lobby_rail: VBoxContainer
 var logo: TextureRect
 var guide_tabs: TabContainer
+var music_button: Button
+var lobby_menu: PanelContainer
 
 func _ready() -> void:
 	if DisplayServer.get_name() != "headless":
@@ -61,8 +63,29 @@ func _ready() -> void:
 	actions.alignment = BoxContainer.ALIGNMENT_CENTER
 	lobby_rail.add_child(actions)
 	start_button = menu_button(actions, "START", "전투 시작", "play", Color("255948"), start_battle)
-	menu_button(actions, "", "도움말", "guide", INK, show_guide)
-	menu_button(actions, "", "게임 종료", "exit", INK, get_tree().quit)
+	music_button = menu_button(actions, "BGM", "배경음악 켜기", "music_off", INK, toggle_music)
+	music_button.toggle_mode = true
+	refresh_music_button()
+	var menu_toggle := menu_button(self, "", "메뉴", "menu", INK, toggle_lobby_menu)
+	menu_toggle.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	menu_toggle.offset_left = -60
+	menu_toggle.offset_right = -14
+	menu_toggle.offset_top = 14
+	menu_toggle.offset_bottom = 60
+	lobby_menu = PanelContainer.new()
+	lobby_menu.add_theme_stylebox_override("panel", frame(INK, GOLD, 10))
+	add_child(lobby_menu)
+	lobby_menu.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	lobby_menu.offset_left = -190
+	lobby_menu.offset_right = -14
+	lobby_menu.offset_top = 66
+	lobby_menu.offset_bottom = 178
+	var menu_items := VBoxContainer.new()
+	menu_items.add_theme_constant_override("separation", 6)
+	lobby_menu.add_child(menu_items)
+	menu_button(menu_items, "도움말", "게임 도움말", "guide", INK, show_guide)
+	menu_button(menu_items, "게임 종료", "게임 종료", "exit", INK, get_tree().quit)
+	lobby_menu.hide()
 	var previous: String = get_tree().get_meta(&"last_defense_result", "")
 	if not previous.is_empty():
 		start_button.tooltip_text += "\n" + previous
@@ -112,6 +135,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	if event.keycode == KEY_ESCAPE and guide.is_visible_in_tree():
 		close_guide()
+	elif event.keycode == KEY_ESCAPE and lobby_menu.visible:
+		lobby_menu.hide()
 	if event.keycode == fullscreen_key and DisplayServer.get_name() != "headless":
 		var fullscreen := get_window().mode != Window.MODE_FULLSCREEN
 		get_window().mode = Window.MODE_FULLSCREEN if fullscreen else Window.MODE_WINDOWED
@@ -130,7 +155,7 @@ func frame(fill: Color, border: Color, padding: int) -> StyleBoxFlat:
 		style.set_content_margin(side, padding)
 	return style
 
-func menu_button(parent: Container, caption: String, description: String, glyph: String, fill: Color, callback: Callable) -> Button:
+func menu_button(parent: Node, caption: String, description: String, glyph: String, fill: Color, callback: Callable) -> Button:
 	var button := Button.new()
 	button.text = caption
 	button.tooltip_text = description
@@ -157,6 +182,9 @@ func menu_icon(glyph: String) -> ImageTexture:
 		"guide": "M12 6v14M3 5q5-1 9 2 4-3 9-2v13q-5-1-9 2-4-3-9-2z",
 		"exit": "M11 4H5v16h6m3-12 5 4-5 4m-5-4h10",
 		"close": "m6 6 12 12M18 6 6 18",
+		"menu": "M4 6h16M4 12h16M4 18h16",
+		"music_on": "M3 9h4l4-3v12l-4-3H3zM14 9q4 3 0 6m2-8q7 5 0 10",
+		"music_off": "M3 9h4l4-3v12l-4-3H3zM15 10l5 5m0-5-5 5",
 	}
 	var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24"><path d="%s" fill="none" stroke="#e9e0c7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>' % paths[glyph]
 	var bitmap := Image.new()
@@ -164,6 +192,7 @@ func menu_icon(glyph: String) -> ImageTexture:
 	return ImageTexture.create_from_image(bitmap)
 
 func show_guide() -> void:
+	lobby_menu.hide()
 	guide.get_parent().show()
 	guide.find_children("*", "Button", true, false)[0].grab_focus()
 
@@ -173,3 +202,17 @@ func close_guide() -> void:
 
 func start_battle() -> void:
 	get_tree().change_scene_to_file(BATTLE_SCENE)
+
+func toggle_music() -> void:
+	DefenseMusic.toggle_music()
+	refresh_music_button()
+
+func refresh_music_button() -> void:
+	var enabled: bool = DefenseMusic.enabled
+	music_button.set_pressed_no_signal(enabled)
+	music_button.icon = menu_icon("music_on" if enabled else "music_off")
+	music_button.tooltip_text = "배경음악 끄기" if enabled else "배경음악 켜기"
+	music_button.add_theme_color_override("font_color", JADE if enabled else PAPER)
+
+func toggle_lobby_menu() -> void:
+	lobby_menu.visible = not lobby_menu.visible

@@ -127,6 +127,30 @@ class SpeedTutorialGuide extends Control:
 		draw_rect(rect, Color("ffd77b", 0.12 + pulse * 0.10), true)
 		draw_rect(rect, Color("ffd77b", 0.68 + pulse * 0.30), false, 2.0, true)
 
+class ForgeTutorialGuide extends Control:
+	var hud: DefenseHud
+	var elapsed := 0.0
+
+	func _process(delta: float) -> void:
+		elapsed += delta
+		queue_redraw()
+
+	func _draw() -> void:
+		if not is_instance_valid(hud) or not hud.forge_tutorial_active:
+			return
+		var targets: Array[Control] = []
+		if hud.forge_tutorial_stage == 0:
+			targets.append(hud.exchange_button)
+		else:
+			targets.append_array(hud.forge_buttons)
+		var pulse := 0.5 + 0.5 * sin(elapsed * 5.0)
+		for target in targets:
+			if not is_instance_valid(target) or not target.is_visible_in_tree():
+				continue
+			var rect := target.get_global_rect().grow(5.0)
+			draw_rect(rect, Color("ffd77b", 0.10 + pulse * 0.10), true)
+			draw_rect(rect, Color("ffd77b", 0.75 + pulse * 0.25), false, 2.0, true)
+
 
 const HUD_INK = Color("111b24")
 const HUD_BORDER = Color("3a4a54")
@@ -179,6 +203,12 @@ var speed_tutorial_active := false
 var speed_tutorial_panel: PanelContainer
 var speed_tutorial_layer: CanvasLayer
 var speed_tutorial_guide: SpeedTutorialGuide
+var forge_tutorial_active := false
+var forge_tutorial_shown := false
+var forge_tutorial_stage := 0
+var forge_tutorial_layer: CanvasLayer
+var forge_tutorial_panel: PanelContainer
+var forge_tutorial_guide: ForgeTutorialGuide
 var command_icons: Texture2D
 var attack_speed_icon: Texture2D
 var status_label: Label
@@ -747,6 +777,10 @@ func update_ui(delta: float = 0.016) -> void:
 	update_tile_actions()
 	if merge_tutorial_active:
 		update_merge_tutorial(delta)
+	if forge_panel.visible and not forge_tutorial_shown and not battle.game_over:
+		start_forge_tutorial()
+	if forge_tutorial_active:
+		update_forge_tutorial()
 	for index in range(pawn_buttons.size()):
 		var seconds := ceili(battle.bounty_cooldowns[index])
 		var button := pawn_buttons[index]
@@ -818,6 +852,61 @@ func update_tile_actions() -> void:
 
 func is_modal_open() -> bool:
 	return menu_panel.visible or help_panel.visible or settings.settings_panel.visible
+
+
+func start_forge_tutorial() -> void:
+	if forge_tutorial_active or forge_tutorial_shown:
+		return
+	forge_tutorial_shown = true
+	forge_tutorial_active = true
+	forge_tutorial_stage = 0 if battle.diamonds < 2 else 1
+	forge_tutorial_layer = CanvasLayer.new()
+	forge_tutorial_layer.layer = 3
+	add_child(forge_tutorial_layer)
+	forge_tutorial_panel = PanelContainer.new()
+	forge_tutorial_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	forge_tutorial_panel.add_theme_stylebox_override("panel", hud_style(Color("0d1c26", 0.96), Color("f0ca78")))
+	forge_tutorial_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	forge_tutorial_panel.offset_left = -250
+	forge_tutorial_panel.offset_right = 250
+	forge_tutorial_panel.offset_top = 56
+	forge_tutorial_panel.offset_bottom = 112
+	forge_tutorial_layer.add_child(forge_tutorial_panel)
+	var message := Label.new()
+	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	message.add_theme_font_size_override("font_size", 15)
+	message.add_theme_color_override("font_color", HUD_PAPER)
+	forge_tutorial_panel.add_child(message)
+	forge_tutorial_guide = ForgeTutorialGuide.new()
+	forge_tutorial_guide.hud = self
+	forge_tutorial_guide.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	forge_tutorial_guide.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	forge_tutorial_layer.add_child(forge_tutorial_guide)
+	update_forge_tutorial()
+
+
+func update_forge_tutorial() -> void:
+	if not forge_tutorial_active:
+		return
+	if forge_tutorial_stage == 0 and battle.diamonds >= 2:
+		forge_tutorial_stage = 1
+	var message := forge_tutorial_panel.get_child(0) as Label
+	if forge_tutorial_stage == 0:
+		message.text = "금화 100개를 다이아 1개로 바꿔요 · 공격력 강화는 다이아 2개부터"
+	else:
+		message.text = "타워 구성을 보고 공격 유형을 골라 강화해 보세요 · 버튼을 누르면 안내가 끝나요"
+	forge_tutorial_guide.queue_redraw()
+
+
+func on_upgrade_purchased_for_tutorial() -> void:
+	if not forge_tutorial_active:
+		return
+	forge_tutorial_active = false
+	if is_instance_valid(forge_tutorial_layer):
+		forge_tutorial_layer.queue_free()
+	forge_tutorial_layer = null
+	forge_tutorial_panel = null
+	forge_tutorial_guide = null
 
 
 func show_first_tower_tutorial(tile_position: Vector3) -> void:

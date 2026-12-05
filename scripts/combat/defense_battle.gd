@@ -10,6 +10,7 @@ signal legend_created(tile_index: int, tower_kind: int)
 signal construction_queued
 signal first_tower_built(tile_index: int)
 signal tower_merged(tile_index: int, partner_tile: int)
+signal upgrade_purchased
 
 const BUILD_COST = 100
 const ROUND_REWARD = 200
@@ -238,6 +239,7 @@ func upgrade_kind(kind: int) -> void:
 	diamonds -= cost
 	upgrades[kind] += 1
 	audio.play_sound(&"upgrade")
+	upgrade_purchased.emit()
 	changed.emit()
 
 
@@ -251,6 +253,7 @@ func upgrade_attack_speed() -> void:
 	diamonds -= cost
 	attack_speed_upgrade += 1
 	audio.play_sound(&"upgrade")
+	upgrade_purchased.emit()
 	changed.emit()
 
 
